@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ATLAS | FIELD TERMINAL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ffaa00; /* Martian Amber */
+            --bg-dark: #0a0c10;
+            --glass: rgba(20, 25, 30, 0.85);
+            --glow: 0 0 10px rgba(255, 170, 0, 0.4);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--primary);
+            font-family: 'Share Tech Mono', monospace;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            text-transform: uppercase;
+        }
+
+        /* Scanline Overlay Effect */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 100;
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+        }
+
+        header {
+            padding: 10px 20px;
+            border-bottom: 2px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--glass);
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            grid-template-rows: 1fr 200px;
+            gap: 10px;
+            padding: 10px;
+            flex-grow: 1;
+        }
+
+        /* Terminal Window Styling */
+        .window {
+            background: var(--glass);
+            border: 1px solid var(--primary);
+            box-shadow: var(--glow);
+            padding: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Cut-out corner look */
+        .window::after {
+            content: "";
+            position: absolute;
+            bottom: 0; right: 0;
+            width: 20px; height: 20px;
+            background: var(--primary);
+            clip-path: polygon(100% 0, 100% 100%, 0 100%);
+        }
+
+        #gemini-chat {
+            grid-row: span 2;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #chat-output {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 170, 0, 0.2);
+        }
+
+        #calc-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            font-family: inherit;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:active {
+            background: var(--primary);
+            color: var(--bg-dark);
+        }
+
+        input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 10px;
+            font-family: inherit;
+        }
+
+        .status-dot {
+            height: 8px;
+            width: 8px;
+            background-color: var(--primary);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 5px var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>LOC: SAEGERTOWN-PA // OPS-COORD</div>
+    <div>SYS: ACTIVE <span class="status-dot"></span></div>
+</header>
+
+<div class="main-container">
+    <div id="gemini-chat" class="window">
+        <div style="font-size: 0.8em; margin-bottom: 10px;">> COMMS_LINK: GEMINI_AI</div>
+        <div id="chat-output">
+            <p>> INITIALIZING SECURE LINK...</p>
+            <p>> READY FOR INPUT.</p>
+        </div>
+        <input type="text" id="chat-input" placeholder="ENTER COMMAND OR QUERY...">
+    </div>
+
+    <div id="calc" class="window">
+        <div style="font-size: 0.8em; margin-bottom: 10px;">> DATA_CALC</div>
+        <div id="calc-display" style="text-align: right; font-size: 1.5em; margin-bottom: 10px;">0</div>
+        <div id="calc-container">
+            <button onclick="press('7')">7</button><button onclick="press('8')">8</button><button onclick="press('9')">9</button><button onclick="clearCalc()">C</button>
+            <button onclick="press('4')">4</button><button onclick="press('5')">5</button><button onclick="press('6')">6</button><button onclick="press('*')">X</button>
+            <button onclick="press('1')">1</button><button onclick="press('2')">2</button><button onclick="press('3')">3</button><button onclick="press('-')">-</button>
+            <button onclick="press('0')">0</button><button onclick="press('.')">.</button><button onclick="calculate()">=</button><button onclick="press('+')">+</button>
+        </div>
+    </div>
+
+    <div id="voice" class="window">
+        <div style="font-size: 0.8em; margin-bottom: 10px;">> VOX_RECORDER</div>
+        <button id="record-btn" style="width: 100%; height: 60px;">START RECORDING</button>
+        <div id="voice-status" style="margin-top: 10px; font-size: 0.7em;">IDLE</div>
+    </div>
+</div>
+
+<script>
+    // Simple Calculator Logic
+    let calcScreen = document.getElementById('calc-display');
+    function press(val) { calcScreen.innerText === "0" ? calcScreen.innerText = val : calcScreen.innerText += val; }
+    function clearCalc() { calcScreen.innerText = "0"; }
+    function calculate() { try { calcScreen.innerText = eval(calcScreen.innerText); } catch { calcScreen.innerText = "ERR"; } }
+
+    // Placeholder Voice Logic (Web Speech API)
+    const recordBtn = document.getElementById('record-btn');
+    recordBtn.onclick = () => {
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.onstart = () => { recordBtn.innerText = "LISTENING..."; };
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('chat-output').innerHTML += `<p>> VOX_DATA: ${transcript}</p>`;
+            recordBtn.innerText = "START RECORDING";
+        };
+        recognition.start();
+    };
+</script>
+
+</body>
+</html>
